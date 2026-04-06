@@ -1,0 +1,14 @@
+[
+{
+  "directory": "/home/hachikuji/Documents/notatki semestr 6/telekomunikacja_multimedialna/TS_parser_S0/build",
+  "command": "/usr/bin/c++  -Wall -Wextra -Wpedantic -g -std=gnu++17 -fPIE -o CMakeFiles/TS-PARSER.dir/tsTransportStream.cpp.o -c \"/home/hachikuji/Documents/notatki semestr 6/telekomunikacja_multimedialna/TS_parser_S0/tsTransportStream.cpp\"",
+  "file": "/home/hachikuji/Documents/notatki semestr 6/telekomunikacja_multimedialna/TS_parser_S0/tsTransportStream.cpp",
+  "output": "CMakeFiles/TS-PARSER.dir/tsTransportStream.cpp.o"
+},
+{
+  "directory": "/home/hachikuji/Documents/notatki semestr 6/telekomunikacja_multimedialna/TS_parser_S0/build",
+  "command": "/usr/bin/c++  -Wall -Wextra -Wpedantic -g -std=gnu++17 -fPIE -o CMakeFiles/TS-PARSER.dir/TS_parser.cpp.o -c \"/home/hachikuji/Documents/notatki semestr 6/telekomunikacja_multimedialna/TS_parser_S0/TS_parser.cpp\"",
+  "file": "/home/hachikuji/Documents/notatki semestr 6/telekomunikacja_multimedialna/TS_parser_S0/TS_parser.cpp",
+  "output": "CMakeFiles/TS-PARSER.dir/TS_parser.cpp.o"
+}
+]
