@@ -20,32 +20,35 @@ int main(int argc, char *argv[ ], char *envp[ ])
 
   xTS_PacketHeader    TS_PacketHeader;
   xTS_AdaptationField TS_AdaptationField;
+  xPES_PacketHeader   PES_PacketHeader;
 
   int32_t TS_PacketId = 0;
   uint8_t BUFFER[188];
 
 
-  while(!feof(file) and TS_PacketId != 300)
+  while(!feof(file) && TS_PacketId != 300)
   {
     fread(BUFFER, sizeof(uint8_t), 188, file);
     
-    printf("%010d ", TS_PacketId);
-
     TS_PacketHeader.Reset();
-    TS_PacketHeader.Parse(BUFFER);
-    TS_PacketHeader.Print();
+    TS_AdaptationField.Reset();
 
-    printf(" ");
-
+    TS_PacketHeader.Parse(&BUFFER[0]);
+    
     if (TS_PacketHeader.hasAdaptationField())
     {
-      TS_AdaptationField.Reset();
-      TS_AdaptationField.Parse(BUFFER);
+      TS_AdaptationField.Parse(&BUFFER[0]);
+    }
+    
+    printf("%010d ", TS_PacketId);
+    TS_PacketHeader.Print();
+    printf(" ");
+    if (TS_PacketHeader.hasAdaptationField())
+    {
       TS_AdaptationField.Print();
       //printf(" Stuffing bytes: %u ", TS_AdaptationField.getNumStuffingBytes());
       //TS_AdaptationField.PrintOptional();
     }
-
     printf("\n");
     
     TS_PacketId++;
