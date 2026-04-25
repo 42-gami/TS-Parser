@@ -183,6 +183,12 @@ xPES_Assembler::xPES_Assembler()
 xPES_Assembler::~xPES_Assembler()
 {
   if (m_Buffer) delete[] m_Buffer;
+  
+  if (m_OutFile)
+    {
+        fclose(m_OutFile);
+        m_OutFile = nullptr;
+    }
 }
 
 void xPES_Assembler::Init(int32_t PID)
