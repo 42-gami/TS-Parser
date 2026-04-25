@@ -4,6 +4,8 @@
 #include <cfloat>
 #include <climits>
 #include <cstddef>
+#include <cstring>
+#include <stdexcept>
 
 #define NOT_VALID  -1
 

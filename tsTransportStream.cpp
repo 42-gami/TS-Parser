@@ -118,7 +118,7 @@ int32_t xTS_AdaptationField::Parse(const uint8_t* PacketBuffer)
 
       uint64_t OPCR_base = (OPCR >> 15) & 0x1FFFFFFFF;
       uint64_t OPCR_ext = (OPCR >> 4) & 0x1FF;
-      m_PCR = OPCR_base * 300 + OPCR_ext; 
+      m_OPCR = OPCR_base * 300 + OPCR_ext; 
 
       offset += 6;
     }
@@ -142,8 +142,138 @@ void xTS_AdaptationField::Print() const
 }
 void xTS_AdaptationField::PrintOptional() const
 {
-  printf("AF_optional: PCR=%u, OPCR=%u", m_PCR, m_OPCR);
+  printf("AF_optional: PCR=%llu, OPCR=%llu", m_PCR, m_OPCR);
 }
 
 //=============================================================================================================================================================================
 
+void xPES_PacketHeader::Reset()
+{
+  m_PacketStartCodePrefix = 0;
+  m_StreamId = 0;
+  m_PacketLength = 0;
+  m_headerDataLength = 0;
+}
+
+int8_t xPES_PacketHeader::Parse(const uint8_t* Input)
+{
+  m_PacketStartCodePrefix = Input[0] << 16 | Input[1] << 8 | Input[2];
+  m_StreamId = Input[3];
+  m_PacketLength = Input[4] << 8 | Input[5];
+
+  m_headerDataLength = Input[8];
+  return (m_PacketStartCodePrefix == 0x000001);
+}
+
+void xPES_PacketHeader::Print() const
+{
+  printf("PES: PSCP=%u SID=%u L=%u", m_PacketStartCodePrefix, m_StreamId, m_PacketLength);
+}
+
+
+//=============================================================================================================================================================================
+
+xPES_Assembler::xPES_Assembler()
+{
+    m_Buffer = nullptr;
+    m_BufferSize = 0;
+}
+
+
+xPES_Assembler::~xPES_Assembler()
+{
+  if (m_Buffer) delete[] m_Buffer;
+}
+
+void xPES_Assembler::Init(int32_t PID)
+{
+  m_OutFile = fopen("audio.mp2", "wb");
+
+  m_PESH.Reset();
+
+  m_PID = PID;
+  m_Started = false;
+  m_LastContinuityCounter = -1;
+  if (!m_Buffer)
+    {
+        m_BufferSize = 128 * 1024;
+        m_Buffer = new uint8_t[m_BufferSize];
+    }
+  xBufferReset();
+}
+
+void xPES_Assembler::xBufferReset()
+{
+  m_DataOffset = 0;
+}
+
+void xPES_Assembler::xBufferAppend(const uint8_t* Data, int32_t Size)
+{
+    if (Size < 0)
+        throw std::invalid_argument("Assembler buffer size cannot be negative");
+
+    if (Size > m_BufferSize - m_DataOffset)
+        throw std::runtime_error("Not enough space in assembler buffer");
+
+    std::memcpy(m_Buffer + m_DataOffset, Data, Size);
+    m_DataOffset += Size;
+}
+
+
+xPES_Assembler::eResult xPES_Assembler::AbsorbPacket(const uint8_t* TransportStreamPacket, const xTS_PacketHeader* TSHeader, const xTS_AdaptationField* AdaptationField)
+{ 
+  //weryfikacja poprawności
+  if (TSHeader->getPID() != m_PID || TSHeader->hasPayload() == false || (m_Started == false && TSHeader->getPUSI() == 0))
+  {
+    return eResult::DiscardedPacket;
+  }
+
+  uint8_t continuityCounter = TSHeader->getCC();
+
+  if (continuityCounter != (m_LastContinuityCounter + 1) % 16 && m_LastContinuityCounter != -1)
+  {
+    m_Started = false;
+    m_LastContinuityCounter = -1;
+    m_PESH.Reset();
+    xBufferReset();
+    return eResult::StreamPackedLost;
+  }
+
+  m_LastContinuityCounter = continuityCounter;
+
+  //
+  int payload_offset = 4;
+
+  if (TSHeader->hasAdaptationField()) {
+    payload_offset += AdaptationField->getNumBytes();
+  }
+  
+  const uint8_t* payload = TransportStreamPacket + payload_offset;
+
+  if (TSHeader->getPUSI() == 1) {
+
+    if (m_Started)
+    {
+        fwrite(m_Buffer, 1, m_DataOffset, m_OutFile);
+    }
+
+    m_Started = true;
+
+    m_PESH.Reset();
+    xBufferReset();
+
+    m_PESH.Parse(payload);
+    
+    if (m_PESH.getPacketStartCodePrefix() != 0x000001) {
+      throw std::runtime_error("Misaligned payload!");
+    }
+
+    xBufferAppend(payload + 9 + m_PESH.getHeaderDataLength(), 188 - payload_offset);
+
+    return eResult::AssemblingStarted;
+  }
+
+  xBufferAppend(payload, 188 - payload_offset);
+
+  return eResult::AssemblingContinue;
+}

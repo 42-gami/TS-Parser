@@ -94,7 +94,7 @@ public:
 
 public:
   bool     hasAdaptationField() const { return m_AFC == 2 || m_AFC == 3; }
-  bool     hasPayload        () const { return m_AFC == 3; }
+  bool     hasPayload        () const { return m_AFC == 1|| m_AFC == 3; }
 };
 
 
@@ -163,15 +163,19 @@ class xPES_PacketHeader
     uint32_t m_PacketStartCodePrefix;
     uint8_t m_StreamId;
     uint16_t m_PacketLength;
+
+    uint8_t m_headerDataLength;
+
     public:
     void Reset();
-    int32_t Parse(const uint8_t* Input);
+    int8_t Parse(const uint8_t* Input);
     void Print() const;
   public:
     //PES packet header
     uint32_t getPacketStartCodePrefix() const { return m_PacketStartCodePrefix; }
     uint8_t getStreamId () const { return m_StreamId; }
     uint16_t getPacketLength () const { return m_PacketLength; }
+    uint8_t getHeaderDataLength () const {return m_headerDataLength; }
 };
 
 //=============================================================================================================================================================================
@@ -182,7 +186,7 @@ class xPES_Assembler
   public:
     enum class eResult : int32_t
     {
-      UnexpectedPID = 1,
+      DiscardedPacket = 1,
       StreamPackedLost ,
       AssemblingStarted ,
       AssemblingContinue,
@@ -199,11 +203,14 @@ class xPES_Assembler
     int8_t m_LastContinuityCounter;
     bool m_Started;
     xPES_PacketHeader m_PESH;
+
+    FILE* m_OutFile;
+
   public:
     xPES_Assembler ();
     ~xPES_Assembler();
     void Init (int32_t PID);
-    eResult AbsorbPacket(const uint8_t* TransportStreamPacket, const xTS_PacketHeader* PacketHeader, const xTS_AdaptationField* AdaptationField);
+    eResult AbsorbPacket(const uint8_t* TransportStreamPacket, const xTS_PacketHeader* TSHeader, const xTS_AdaptationField* AdaptationField);
     void PrintPESH () const { m_PESH.Print(); }
     uint8_t* getPacket () { return m_Buffer; }
     int32_t getNumPacketBytes() const { return m_DataOffset; }
