@@ -273,13 +273,21 @@ xPES_Assembler::eResult xPES_Assembler::AbsorbPacket(const uint8_t* TransportStr
     if (m_PESH.getPacketStartCodePrefix() != 0x000001) {
       throw std::runtime_error("Misaligned payload!");
     }
-
-    xBufferAppend(payload + 9 + m_PESH.getHeaderDataLength(), 188 - payload_offset);
+    //9 = gwarantowany rozmiar nagłówka, 188 = rozmiar pakietu TS 
+    xBufferAppend(payload + 9 + m_PESH.getHeaderDataLength(), 188 - payload_offset - 9 - m_PESH.getHeaderDataLength());
 
     return eResult::AssemblingStarted;
   }
 
   xBufferAppend(payload, 188 - payload_offset);
+
+  //printf("%u:%u", m_DataOffset, m_PESH.getHeaderDataLength());
+  //3 - gwarantowana liczba bajtów w opcjonalnej części headera
+  if (m_Started && m_DataOffset == m_PESH.getPacketLength() - m_PESH.getHeaderDataLength() - 3) {
+    m_Started = false;
+    return eResult::AssemblingFinished;
+  }
+
 
   return eResult::AssemblingContinue;
 }
