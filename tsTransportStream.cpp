@@ -260,7 +260,7 @@ xPES_Assembler::eResult xPES_Assembler::AbsorbPacket(const uint8_t* TransportStr
 
     if (m_Started)
     {
-        fwrite(m_Buffer, 1, m_DataOffset, m_OutFile);
+        fwrite(m_Buffer + 9 + m_PESH.getHeaderDataLength(), 1, m_DataOffset - 9 - m_PESH.getHeaderDataLength(), m_OutFile);
     }
 
     m_Started = true;
@@ -274,7 +274,7 @@ xPES_Assembler::eResult xPES_Assembler::AbsorbPacket(const uint8_t* TransportStr
       throw std::runtime_error("Misaligned payload!");
     }
     //9 = gwarantowany rozmiar nagłówka, 188 = rozmiar pakietu TS 
-    xBufferAppend(payload + 9 + m_PESH.getHeaderDataLength(), 188 - payload_offset - 9 - m_PESH.getHeaderDataLength());
+    xBufferAppend(payload, 188 - payload_offset);
 
     return eResult::AssemblingStarted;
   }
@@ -282,12 +282,10 @@ xPES_Assembler::eResult xPES_Assembler::AbsorbPacket(const uint8_t* TransportStr
   xBufferAppend(payload, 188 - payload_offset);
 
   //printf("%u:%u", m_DataOffset, m_PESH.getHeaderDataLength());
-  //3 - gwarantowana liczba bajtów w opcjonalnej części headera
-  if (m_Started && m_DataOffset == m_PESH.getPacketLength() - m_PESH.getHeaderDataLength() - 3) {
-    m_Started = false;
+  //6 - długość obowiązkowych pól nagłówka
+  if (m_Started && m_DataOffset == m_PESH.getPacketLength() + 6) {
     return eResult::AssemblingFinished;
   }
-
 
   return eResult::AssemblingContinue;
 }
