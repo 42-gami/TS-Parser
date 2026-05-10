@@ -1,3 +1,0 @@
-/home/hachikuji/Documents/notatki semestr 6/telekomunikacja_multimedialna/TS_parser_S0/build/CMakeFiles/TS-PARSER.dir
-/home/hachikuji/Documents/notatki semestr 6/telekomunikacja_multimedialna/TS_parser_S0/build/CMakeFiles/edit_cache.dir
-/home/hachikuji/Documents/notatki semestr 6/telekomunikacja_multimedialna/TS_parser_S0/build/CMakeFiles/rebuild_cache.dir
